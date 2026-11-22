@@ -34,6 +34,7 @@ jobs:
           python-version: '3.11'
       - name: Clone and build Penstock
         run: |
+          sudo apt-get install re2c
           set -e
           git clone --depth 1 "https://github.com/${PENSTOCK_REPO}.git" ../Penstock
           cd ../Penstock
