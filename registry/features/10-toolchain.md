@@ -97,6 +97,14 @@ History:
   Shared-memory wasm threads, ratified baremetal targets, dynamic
   wasm library targets and per-target vectorisation cost models are
   deferrals (ch. 25 §7).
+- fsht-03:03 (correction) — the common core now compiles unchanged
+  through the freestanding umbrella too: the worker back-off, the
+  executable-path resolution and the strtod `errno` checks are
+  conditionally compiled for hosted platforms, and a dead POSIX
+  `errno`-to-`IoError` mapping that survived the platform split was
+  removed from `common/` (the taxonomy mapping lives in each layer's
+  `frt_pal_ferror_code`). Verified by compiling the linux, wasm and
+  baremetal umbrellas from the same source.
 
 ### fsht-01:01-10.04.01 — tooling
 
@@ -106,7 +114,12 @@ Status: normative (reference implementation). Spec: [ch. 19](../../spec/19-toolc
 (token-identical safety gate), `penstock lint`, `-g` DWARF debug info,
 `freshet-language-server` (LSP 3.18: hover, documentSymbol,
 goto-definition, find-references, rename); editor support (VS Code,
-Vim). Completions/inlay hints are future work.
+Vim). Completions and inlay hints are implemented in the reference
+server (fsht-04:01 working set — see the history below):
+`textDocument/completion` (scope-aware identifier completion over
+locals, params, compiler-known types and builtins, prefix-filtered) and
+`textDocument/inlayHint` (parameter-name hints at resolved call sites
+plus let-type hints over un-annotated bindings).
 
 History:
 - fsht-01:01 — first standardised.
@@ -114,6 +127,13 @@ History:
   missed new front-end files (link failure); a single shared
   FRONTEND_SOURCES list now feeds both executables so a future
   front-end file can never land in one target only.
+- fsht-04:01 (tooling increment, in development) — completions and
+  inlay hints implemented in the reference server (conformance
+  `scripts/lsp_completion_inlay_check.py`, wired into the compiler
+  tree's `tests/run.sh`); recorded against the fsht-04:01 working set
+  of the maintainer's 28-item checklist audit — a tooling surface only,
+  no program meaning changes, so the spec chapter's tooling bullet
+  updates with the shipped surface.
 
 ### fsht-01:01-10.04.02 — observability
 

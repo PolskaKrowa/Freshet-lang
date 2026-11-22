@@ -98,3 +98,27 @@ for vector routines); FMA contraction only under fast-math.
 
 History:
 - fsht-01:01 — first standardised.
+
+### fsht-04:01-08.03.01 — optimised CPU numerical primitives
+
+Status: proposed (checklist audit 2026-11-22; not scheduled). Spec: —
+(today's normative foundations are
+[ch. 13](../../spec/13-floating-point.md) and
+[spec/23-stdlib-expansion.md](../../spec/23-stdlib-expansion.md) §2–§3).
+
+Standard-library-level numerical primitives tuned per CPU: a
+vectorised level-1-kernel surface (axpy/dot/sum-reduction shapes), the
+`fsh_simd` portable abstraction exposed beyond the C API, and
+per-target vectorisation cost models (the ch. 25 §7 deferral). What
+exists today: the transcendental lowering policy (08.02.02 — intrinsics
+first, libmvec under fast-math), the checked/saturating/wrapping family
+and conversion facilities (08.01.04), the compiler's own vectorisation
+pipeline (lane analysis, vector plans, `@vectorize`), and the libfsh
+C API's `fsh_simd` layer with its scalar fallback. What this proposal
+tracks beyond that: those primitives as a language/`numeric`-module
+surface with per-target tuning, while the scientific libraries stay a
+separate layer (the three-layer rule of spec ch. 00).
+
+History:
+- fsht-04:01 (proposed) — first proposed by the maintainer's 28-item
+  checklist audit; the foundations above are the ratified first steps.

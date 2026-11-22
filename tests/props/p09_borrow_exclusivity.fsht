@@ -6,10 +6,10 @@
 // --no-loop-opts builds. Prints ALL OK when every check passes.
 struct Bag { total: i64, xs: Vec<i64> }
 
-fn fill(p: borrowed mut *i64, n: usize) {
+fn fill(borrowed mut p: *i64, n: usize) {
     for (i in 0..n) { p[i] = (i as i64) * 3; }
 }
-fn drain(v: borrowed mut Vec<i64>) -> usize {
+fn drain(borrowed mut v: Vec<i64>) -> usize {
     vec_push(&mut v, 90);
     return v.len;
 }

@@ -1,5 +1,6 @@
-// fsht-02:01 — must be rejected: returning a borrowed view of a
-// local container dangles once the container drops at fn exit.
+// fsht-03:02 — must be rejected (F0311, the reclassified escape
+// family): returning a borrowed view of a local container dangles once
+// the container drops at fn exit.
 fn leaky() -> Span<i64> {
     let mut v: Vec<i64> = vec_new(i64, 2);
     vec_push(&v, 1);

@@ -52,6 +52,7 @@ for identifier allocation.
 | 05 | 05 | streaming I/O: buffered `Reader`/`Writer`, `IoError` (fsht-03:01) |
 | 05 | 06 | library decomposition `core/alloc/collections/string/math/io/numeric/time/bits/random` (fsht-03:01) |
 | 05 | 07 | (reserved) async I/O |
+| 05 | 08 | (proposed, fsht-04:01) large-file and out-of-core data support |
 | 06 | 01 | monomorphisation |
 | 06 | 02 | user-defined traits (fsht-02:02 — static dispatch through monomorphisation) |
 | 06 | 03 | const generics (fsht-02:03 — `const N: usize` + `const fn`) |
@@ -59,9 +60,10 @@ for identifier allocation.
 | 07 | 01 | modules & project manifest |
 | 07 | 02 | function pointers & callbacks |
 | 07 | 03 | (reserved) variadic extern fn |
-| 07 | 04 | (reserved) C header generation |
+| 07 | 04 | (in development, fsht-04:01) C header generation |
 | 08 | 01 | integer semantics |
 | 08 | 02 | floating-point semantics |
+| 08 | 03 | (proposed, fsht-04:01) optimised CPU numerical primitives |
 | 09 | 01 | severity policy |
 | 09 | 02 | the F-code registry |
 | 09 | 03 | (reserved) numerical-analysis diagnostics |

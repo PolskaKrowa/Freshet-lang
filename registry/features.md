@@ -94,20 +94,35 @@ update references) live in the per-subset files.
 | fsht-03:02-03.02.10 | lifetime/escape analysis refinement (`F0311`, String migration, drop elaboration, `usize` resolved 64-bit) | [03](features/03-memory.md) |
 | fsht-03:03-10.03.02 | portable target-aware runtime (`runtime/common + platforms`, five-target matrix, tested-before-declared) | [10](features/10-toolchain.md) |
 
+## In development (fsht-04:01 working set)
+
+| identifier | title | subset file |
+|---|---|---|
+| fsht-04:01-07.04.01 | automatic C header generation (`--emit-c-header`, ABI-mirroring declarations; first cut implemented ahead of ratification) | [07](features/07-modules-ffi.md) |
+
+The fsht-04:01 tooling increment of fsht-01:01-10.04.01 (LSP
+`textDocument/completion` + `textDocument/inlayHint`) is likewise
+implemented in the reference compiler and recorded in that entry's
+history; it updates an existing normative entry rather than adding a
+row here.
+
 ## Accepted (target versions)
 
 Empty as of fsht-03:03 — the seven fsht-03 roadmap entries above were
 ratified on 2026-11-19; the next accepted designs will target fsht-04.
+(The 28-item checklist audit of 2026-11-22 moved fsht-04:01-07.04.01
+from proposed to in development — see above.)
 
 ## Proposed (not scheduled)
 
 fsht-04:01-01.05.01 operator overloading · fsht-04:01-01.05.02 method
 syntax · fsht-04:01-01.06.01 hygienic macros · fsht-04:01-04.04.01
-iterators · fsht-04:01-05.07.01 async/await · fsht-04:01-06.04.01
+iterators · fsht-04:01-05.07.01 async/await · fsht-04:01-05.08.01
+large-file and out-of-core data support · fsht-04:01-06.04.01
 closures · fsht-04:01-07.03.01 variadic extern fn ·
-fsht-04:01-07.04.01 C header generation · fsht-03:04-09.03.01 numerical
-guarantees · fsht-03:04-09.04.01 allocation diagnostics ·
-fsht-03:04-10.06.01 numerical profiling report.
+fsht-03:04-09.03.01 numerical guarantees · fsht-03:04-09.04.01
+allocation diagnostics · fsht-03:04-10.06.01 numerical profiling
+report · fsht-04:01-08.03.01 optimised CPU numerical primitives.
 
 ## Deliberately deferred / rejected
 
@@ -120,7 +135,10 @@ only).
 ## Count
 
 76 normative entries (65 from fsht-01:01, 4 ratified through
-fsht-02:03, 7 ratified through fsht-03:03), 0 in development, 0
-accepted, 11 proposed, 4 deferred/rejected — 91 permanent entries in
-total: the complete fsht-03:03 ledger; the roadmap column now points
-at fsht-04 and the fsht-03:04 compiler-capability proposals.
+fsht-02:03, 7 ratified through fsht-03:03), 1 in development (the
+fsht-04:01 working set's C header generation), 0 accepted, 12
+proposed, 4 deferred/rejected — 93 permanent entries in total: the
+complete post-audit ledger; the roadmap column now points at fsht-04
+and the fsht-03:04 compiler-capability proposals, with the 2026-11-22
+checklist audit's two additions (05.08.01 large-file/out-of-core,
+08.03.01 optimised CPU numerical primitives) tracked as proposals.

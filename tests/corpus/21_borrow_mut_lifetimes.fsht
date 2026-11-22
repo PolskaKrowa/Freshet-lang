@@ -5,11 +5,11 @@
 // n26-n28 pin the illegal side.
 
 // borrowed mut parameters: exclusive write access through a pointer
-fn fill(p: borrowed mut *i64, n: usize) {
+fn fill(borrowed mut p: *i64, n: usize) {
     for (i in 0..n) { p[i] = (i as i64) * 2; }
 }
 // borrowed mut container parameter: callee may grow it
-fn drain(v: borrowed mut Vec<i64>) -> usize {
+fn drain(borrowed mut v: Vec<i64>) -> usize {
     vec_push(&mut v, 90);               // re-borrow of the caller's storage
     return v.len;
 }

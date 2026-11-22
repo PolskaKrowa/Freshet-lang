@@ -147,11 +147,18 @@ not yet ratified. Ratifying the version promotes the draft chapter to
 normative and removes the deferral annotations that did not make the
 cut (they stay as registry history).
 
-Currently empty — the last rows (fsht-02:01–fsht-02:03: 02.09.01,
-02.09.02, 06.02.01, 06.03.01; then fsht-03:01–fsht-03:03: 05.04.01,
-05.05.01, 05.06.01, 08.01.04, 03.02.09, 03.02.10, 10.03.02) were
-ratified on 2026-11-19 and now live in the per-subset entries with
-full histories.
+| identifier | surface | target |
+|---|---|---|
+| fsht-04:01-07.04.01 | automatic C header generation — `--emit-c-header[=<f>]`, ABI-mirroring C declarations for the `export fn` surface (conformance in the compiler tree's `tests/run.sh`) | fsht-04:01 |
+
+The 2026-11-22 checklist audit also recorded an implemented tooling
+increment on the normative entry fsht-01:01-10.04.01 (LSP
+`textDocument/completion` + `textDocument/inlayHint`, conformance
+`scripts/lsp_completion_inlay_check.py`) — an entry-history update
+rather than a ledger row, and two new proposals (fsht-04:01-05.08.01
+large-file/out-of-core data support, fsht-04:01-08.03.01 optimised CPU
+numerical primitives) so the audit's roadmap items are tracked
+decisions.
 
 ## What counts as "changed"
 

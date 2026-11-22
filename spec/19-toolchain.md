@@ -67,8 +67,12 @@ per-target runtime tests.
 * `-g`/`--debug` emits DWARF: line tables + per-function symbols;
   `gdb`/`addr2line` resolve Freshet source lines.
 * LSP: `freshet-language-server` speaks LSP 3.18 over stdio — hover,
-  documentSymbol, goto-definition, find-references, rename. Completions
-  and inlay hints are future work.
+  documentSymbol, goto-definition, find-references, rename, plus
+  `textDocument/completion` (scope-aware identifier completion,
+  prefix-filtered) and `textDocument/inlayHint` (parameter-name hints
+  at resolved call sites, let-type hints over un-annotated bindings) —
+  the completion/inlay families implemented with the fsht-04:01
+  tooling increment (registry 10.04.01's history).
 
 ## Compiler capabilities (SHOULD-level, reference-implementation specific)
 

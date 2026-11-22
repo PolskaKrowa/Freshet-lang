@@ -19,6 +19,6 @@ fn main() {
     print_i64(arr[2]); println();               // 20 (view wrote storage)
     let sub: Span<i64> = v[1..4];
     print_i64(sub.len); println();              // 3
-    print_i64(sub[0]); println();               // 20
+    print_i64(sub[0]); println();               // 10 (element at index 1)
     free(a);
 }

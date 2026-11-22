@@ -1,7 +1,3 @@
-<div align=center>
-  <img width="730" height="411" alt="freshet logo" src="https://github.com/user-attachments/assets/930e9c07-4517-476c-a494-bd82b2694e46" />
-</div>
-
 # Freshet-lang — the Freshet programming language standard
 
 **Current standard: `fsht-03:03`** · Reference implementation:

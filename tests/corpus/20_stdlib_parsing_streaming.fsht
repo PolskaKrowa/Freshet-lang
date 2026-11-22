@@ -148,7 +148,7 @@ fn main() {
 
     // ---- streaming I/O (ch. 23 §4) ----
     match (write_stream("corpus20.tmp")) {
-        Ok(n) => { print_i64(n as i64); println(); }      // 18 bytes written
+        Ok(n) => { print_i64(n as i64); println(); }      // 17 bytes written
         Err(e) => { print("ioerr"); println(); }
     }
     match (read_lines("corpus20.tmp")) {

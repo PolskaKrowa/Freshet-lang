@@ -54,7 +54,7 @@ a bare pointer value or a shared borrow is the existing passing-mode
 mismatch `F0303`. Read-only `borrowed` parameters are unchanged.
 
 ```
-fn fill(p: borrowed mut *i64, n: usize) {
+fn fill(borrowed mut p: *i64, n: usize) {
     for (i in 0..n) { p[i] = (i as i64) * 2; }
 }
 fn main() {

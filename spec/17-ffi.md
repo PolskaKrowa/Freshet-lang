@@ -56,8 +56,16 @@ qsort(d as *u8, n, sizeof(i64), cmp_desc);   // Freshet fn as callback
 * `libfsh` — the runtime's C API (`include/fsh/*.h`, `libfsh.a`) — is
   reachable through `extern fn` + `#link fsh` for everything the `fsh`
   module does not wrap (chapter 18).
-* C header *generation* from Freshet declarations is a recorded future
-  feature (registry); today bindings are declared, not generated.
+* C header *generation* from Freshet declarations is an in-development
+  first cut in the reference compiler (registry 07.04.01, targeting
+  fsht-04:01): `penstock --emit-c-header[=<file>]` writes a header
+  mirroring the emitted ABI of the `export fn` surface — prototypes,
+  struct bodies, tagged-union enums, `fsh_span_T` pair typedefs,
+  by-address aggregate parameters — and the generated header is itself
+  valid C (a consumer compile is part of the reference conformance).
+  The capability is normative only at its ratification; until then,
+  hand-declared `extern fn` bindings (above) remain the specified
+  surface.
 
 ## Conformance requirements
 

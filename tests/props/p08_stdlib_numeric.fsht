@@ -60,6 +60,21 @@ fn main() {
         Some(v) => { }
         None => { ok = ok + 1; }
     }
-    if (ok == 11) { print("ALL OK"); } else { print("FAILED"); }
+    // parse_f64 is fmt_f64's inverse, including magnitudes whose %.17f
+    // expansion once overflowed the runtime's fixed 64-byte buffer
+    // (1.0e47 formats to 65 characters — the fsht-03:01 correction)
+    let ds: String = fmt_f64(0.5, 17);
+    let dback: Result<f64, ParseError> = parse_f64(str_of(&ds));
+    match (dback) {
+        Ok(v) => { if (v == 0.5) { ok = ok + 1; } }
+        Err(e) => { }
+    }
+    let bs: String = fmt_f64(1.0e47, 17);
+    let bback: Result<f64, ParseError> = parse_f64(str_of(&bs));
+    match (bback) {
+        Ok(v) => { if (v == 1.0e47) { ok = ok + 1; } }
+        Err(e) => { }
+    }
+    if (ok == 13) { print("ALL OK"); } else { print("FAILED"); }
     println();
 }
