@@ -4,12 +4,15 @@
 
 ```ebnf
 parfor_stmt ::= [ "@reproducible" ] "parfor" "(" identifier "in"
-                 expr ".." expr ")" [ clauses ] block
+                 expr ".." expr [ "by" step ] ")" [ clauses ] block
 clauses     ::= "[" clause { "," clause } "]"
 clause      ::= reduction | "threads" ":" int | "chunk" ":" int
               | affinity | "collapse" ":" int
 reduction   ::= "reduction" "(" op ":" identifier ")"
+              | "reduction" "(" argop ":" identifier "," identifier ")"
 op          ::= "+" | "-" | "*" | "min" | "max"
+argop       ::= "argmin" | "argmax"
+step        ::= int-literal > 0 | "-" "1"
 affinity    ::= "affinity" ":" ( "close" | "spread" )
 ```
 
@@ -19,6 +22,13 @@ affinity    ::= "affinity" ":" ( "close" | "spread" )
   persistent work-stealing worker pool (size `FRT_THREADS`, default all
   cores); the calling thread participates. Step is ±1 — `by -1` iterates
   descending internally.
+* **`by S` (fsht-03:04, 2026-11-24)**: a compile-time positive constant
+  stride. The iteration values are `lo, lo+S, lo+2S, ...` below `hi`;
+  chunk boundaries partition the *range*, so every iteration value
+  belongs to exactly one chunk and the iteration set is exactly the
+  strided grid — the eight-colour smoother is `parfor (i in c..n by 2)`.
+  `by -1` keeps its historical descending meaning: the values run from
+  `lo` down to (but not including) `hi`.
 * Writes to captured scalars/structs race → **`F0307`**, unless the
   accumulator is a declared reduction. Writes through pointers
   (`a[i] = ...`, `a[i].f = ...`) and through `soa` handles are the
@@ -35,6 +45,35 @@ accumulators SHOULD be initialised to 0 (`F0308`); `*` MUST be 1
 (`F0309`); `min`/`max` are supported. Float reductions use fast-math so
 the vectoriser may reorder them — `@strictfp` on the enclosing function
 or `@reproducible` on the region buys back determinism.
+
+### `argmin` / `argmax` (fsht-03:04, 2026-11-24)
+
+`reduction(argmin: best, best_i)` accumulates the **(value, index)
+pair** of the smallest element — `best` (numeric, `mut`) holds the value
+and `best_i` (`usize`, `mut`) the index of its first occurrence. The
+body updates both together:
+
+```freshet
+parfor (i in 0..n) [reduction(argmin: best, best_i)] {
+    let v: f64 = f(i);
+    if (v < best) { best = v; best_i = i; }
+}
+```
+
+* The combine is lexicographic: a strictly better value wins; a **tie**
+  resolves to the **smaller index** — the first occurrence in iteration
+  order. The tie rule is what makes the result *stable* ("where is the
+  largest density change?" answers the same cell every time).
+* The neutral element is `(+inf, 0)` for `argmin` and `(-inf, 0)` for
+  `argmax`; an iteration whose value ties the neutral still records its
+  index.
+* Under `@reproducible` the pair combine is bitwise-deterministic for
+  any thread count (the fixed-block partition fixes the partial set and
+  order).
+* NaN: `argmin`/`argmax` compare with `fcmp olt`/`ogt` — **a NaN
+  operand never wins** (all ordered comparisons against NaN are false),
+  so a NaN element is skipped exactly like the scalar `min`/`max`
+  reductions below skip theirs.
 
 ## `@reproducible` (fsht-01:01-04.02.03)
 
@@ -89,3 +128,26 @@ Lane-local `break`/`continue` is MUST-level. Affinity semantics are
 SHOULD-level (best-effort placement). Parallelism is limited to `parfor`
 data parallelism in fsht-01:01 — task-level concurrency, atomics and
 synchronisation primitives are future work recorded in the registry.
+
+## Proposals (fsht-03:04 candidates — NOT normative; identifiers pending)
+
+The 2026-11-24 TopOpt preparation document proposes, and the Penstock
+reference implementation does NOT yet implement:
+
+* **Multi-index `parfor`.** `parfor (k, j) in (0..nz, 0..ny)` — a
+  multi-index loop form over rectangular index spaces with specified
+  collapse behaviour (one parallel region, the inner dimension unit
+  stride, the whole space enumerated in row-major order). Pairs with
+  the rank-generic grid view (ch. 7) so 3D indexing stops being
+  hand-rolled arithmetic. Interim: rank-2/3 accessors over a linear
+  `parfor` are already a library (Penstock `modules/view.fsht`).
+* **`tile:` clause.** `parfor ... [tile: 32]` — cache blocking: the
+  iteration space is traversed in `tile`-sized hyper-rectangles with
+  defined interaction with `collapse` (tiles are logical, collapse
+  still merges rectangular nests) and `@reproducible` (fixed-block
+  tiling keeps the block partition a pure function of the range, so
+  reduction combine order is unchanged).
+* **Array and custom-combiner reductions** (`reduction(+: a[0..n])`,
+  Welford/Chan `(count, mean, M2)` merging) and **`split_mut`/
+  `chunks_mut`** (safe disjoint mutable sub-spans, ch. 24 §8) — see the
+  registry drafts.

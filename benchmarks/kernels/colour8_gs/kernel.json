@@ -1,0 +1,24 @@
+{
+  "contract": {
+    "exit": 0,
+    "stdout": [
+      "TIME <ns>",
+      "CS <decimal>"
+    ]
+  },
+  "cs": "i64",
+  "dims": {
+    "NY": 512,
+    "NX": 512,
+    "R": 8
+  },
+  "hot_cpp": "hot",
+  "hot_freshet": "hot",
+  "hot_rust": "hot",
+  "kernel": "colour8_gs",
+  "parallel": "serial",
+  "sizes": "grid 512x512, R=8 colour sweeps",
+  "spec": "../KERNELS.md",
+  "stresses": "eight-colour block Gauss-Seidel relaxation; the multicolour smoother of the multigrid hierarchy",
+  "title": "8-colour Gauss-Seidel sweep: 5-point relaxation over colour classes"
+}

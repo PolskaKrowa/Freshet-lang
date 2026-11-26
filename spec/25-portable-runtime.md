@@ -135,3 +135,39 @@ a driver diagnostic, ID allocation per chapter 15).
   baremetal *target*, only the layer's existence contract.
 * Dynamic library targets on wasm (relocatable modules).
 * Per-target `@vectorize` cost models beyond the LLVM defaults.
+
+## Runtime additions for large-scale single-node workloads (fsht-03:04, 2026-11-24)
+
+Chapter 25's environment-knob surface gains (Penstock reference
+implementation, runtime/frt_rt.c):
+
+* **`FRT_HUGEPAGE=1`** — opt-in transparent-huge-page hint: large
+  allocations are `madvise(MADV_HUGEPAGE)`d so page-table pressure on
+  10^8..10^9-voxel workloads drops. **First touch determines page
+  placement**: Freshet's allocator hands out lazily-mapped memory (a
+  large allocation is not pre-faulted), and the page is placed by the
+  thread that first writes it — the NUMA-correctness rule every
+  first-touch program relies on.
+* **`FRT_NUMA=local|interleave`** — the worker pool's memory policy
+  (`local`: every worker binds to its own node's memory so first-touch
+  pages stay node-local; `interleave`: pages round-robin across nodes —
+  the bandwidth-bound fallback when no locality structure exists).
+  Worker pinning under `FRT_AFFINITY=1` is **node-major**: workers
+  spread over NUMA nodes before a node's second logical CPU is used.
+* **`FRT_PERF=1`** — per-thread hardware counters (cycles,
+  instructions, last-level-cache misses) aggregated per `parfor` region
+  into the timing file (v2) the performance report's measured-throughput
+  layer reads. Unavailable PMUs degrade to counters-off — the report
+  never invents a measured number.
+* **Machine query** — the `machine` module (`freshet.machine_*`
+  intrinsics / `modules/machine.fsht`): physical cores, logical
+  threads, SMT, NUMA nodes, L1D/L2/L3 bytes, page size, total and
+  available RAM; 0 is the documented "unknown on this platform" value
+  and a query never aborts a program. The machine-profile file the
+  TopOpt run deck compares against is produced by
+  `tools/machine_profile.c` (STREAM-style triad + FMA peak).
+* **ISA dispatch** — `--march-levels=x86-64-v3,x86-64-v4`: parfor chunk
+  functions are emitted once per ISA rung plus a baseline, dispatched
+  through an ifunc resolver backed by the runtime's CPUID probe — one
+  artefact runs on a desktop AVX2 machine and an AVX-512 server on their
+  own best paths.

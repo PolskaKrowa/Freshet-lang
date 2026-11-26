@@ -1,0 +1,49 @@
+// colour8_gs — Freshet (TopOpt kernels). Same arithmetic in the
+// same per-cell order; dyadic values throughout, so the checksum is
+// machine-independent. Serial (suite bit-identity policy).
+@noinline fn hot() -> i64 {
+    let ny: usize = 512;
+    let nx: usize = 512;
+    let reps: i64 = 8;
+    let u: *f64 = malloc(f64, ny * nx);
+    let b: *f64 = malloc(f64, ny * nx);
+    defer free(b);
+    defer free(u);
+    for (j in 0..ny) {
+        for (i in 0..nx) {
+            u[j * nx + i] = ((i & 7) as f64) * 0.25;
+            b[j * nx + i] = (((i + j) & 15) as f64) * 0.125;
+        }
+    }
+    for (r in 0..reps) {
+        for (c in 0..8) {
+            for (j in 0..ny) {
+                for (i in 0..nx) {
+                    let colour: u64 = ((j & 1) << 2) | ((i & 1) << 1) |
+                        (((j / 2) + (i / 2)) & 1);
+                    if (colour != c) { continue; }
+                    let mut up: f64 = 0.0;
+                    let mut dn: f64 = 0.0;
+                    let mut lf: f64 = 0.0;
+                    let mut rt: f64 = 0.0;
+                    if (j > 0) { up = u[(j - 1) * nx + i]; }
+                    if (j + 1 < ny) { dn = u[(j + 1) * nx + i]; }
+                    if (i > 0) { lf = u[j * nx + i - 1]; }
+                    if (i + 1 < nx) { rt = u[j * nx + i + 1]; }
+                    u[j * nx + i] = 0.25 * (b[j * nx + i] + up + dn + lf + rt);
+                }
+            }
+        }
+    }
+    let mut s: f64 = 0.0;
+    for (k in 0..ny * nx) { s = s + u[k]; }
+    return (s * 65536.0) as i64;
+}
+
+fn main() {
+    let t0: u64 = freshet.time_ns();
+    let cs: i64 = hot();
+    let t1: u64 = freshet.time_ns();
+    print("TIME "); print_u64(t1 - t0); println();
+    print("CS "); print_i64(cs); println();
+}

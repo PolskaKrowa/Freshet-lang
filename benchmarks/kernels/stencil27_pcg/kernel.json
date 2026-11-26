@@ -1,0 +1,25 @@
+{
+  "contract": {
+    "exit": 0,
+    "stdout": [
+      "TIME <ns>",
+      "CS <decimal>"
+    ]
+  },
+  "cs": "i64",
+  "dims": {
+    "NZ": 48,
+    "NY": 64,
+    "NX": 64,
+    "ITER": 12
+  },
+  "hot_cpp": "hot",
+  "hot_freshet": "hot",
+  "hot_rust": "hot",
+  "kernel": "stencil27_pcg",
+  "parallel": "serial",
+  "sizes": "grid 48x64x64, 12 CG iterations",
+  "spec": "../KERNELS.md",
+  "stresses": "27-point stencil mat-vec inside CG (HPCG-like SpMV + dot/axpy chain)",
+  "title": "27-point-stencil PCG (HPCG-style) on a 3D voxel grid"
+}

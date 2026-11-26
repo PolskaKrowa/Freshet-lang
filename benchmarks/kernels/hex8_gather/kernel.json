@@ -1,0 +1,23 @@
+{
+  "contract": {
+    "exit": 0,
+    "stdout": [
+      "TIME <ns>",
+      "CS <decimal>"
+    ]
+  },
+  "cs": "i64",
+  "dims": {
+    "N": 262144,
+    "R": 8
+  },
+  "hot_cpp": "hot",
+  "hot_freshet": "hot",
+  "hot_rust": "hot",
+  "kernel": "hex8_gather",
+  "parallel": "serial",
+  "sizes": "N=262144 (8-node gathers), R=8",
+  "spec": "../KERNELS.md",
+  "stresses": "gather (indirect reads) + dense 8x8 element multiply; the matrix-free elasticity operator's inner loop shape",
+  "title": "Hex8 gather mat-vec: y[e] = sum Ke[a][b] * x[node[e][a]]"
+}

@@ -1,0 +1,23 @@
+{
+  "contract": {
+    "exit": 0,
+    "stdout": [
+      "TIME <ns>",
+      "CS <decimal>"
+    ]
+  },
+  "cs": "i64",
+  "dims": {
+    "N": 1048576,
+    "ITER": 40
+  },
+  "hot_cpp": "hot",
+  "hot_freshet": "hot",
+  "hot_rust": "hot",
+  "kernel": "mixedprec_cg",
+  "parallel": "serial",
+  "sizes": "N=1048576, 40 mixed-precision CG iterations",
+  "spec": "../KERNELS.md",
+  "stresses": "f32 storage + f64 accumulation CG update (the mixed-precision solver idiom)",
+  "title": "Mixed-precision CG: f64 dots/updates, f32 storage vectors"
+}

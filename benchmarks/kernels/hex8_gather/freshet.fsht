@@ -1,0 +1,58 @@
+// hex8_gather — Freshet implementation (spec: ../KERNELS.md,
+// TopOpt kernels).  Same arithmetic in the same order; all values dyadic
+// so the checksum is machine-independent. Serial (suite policy: the
+// four implementations must stay bit-identical).
+@noinline fn hot() -> i64 {
+    let n: usize = 262144;
+    let reps: i64 = 8;
+    let x: *f64 = malloc(f64, 8 * n);
+    let y: *f64 = malloc(f64, n);
+    let nodes: *u64 = malloc(u64, 8 * n);
+    defer free(nodes);
+    defer free(y);
+    defer free(x);
+    for (e in 0..n) {
+        for (a in 0..8) {
+            nodes[8 * e + a] = (8 * e + a) % (8 * n - 8);
+        }
+    }
+    for (i in 0..8 * n) {
+        x[i] = ((i & 63) as f64) * 0.25 - 8.0;
+    }
+    let ke: *f64 = malloc(f64, 64);
+    defer free(ke);
+    for (a in 0..8) {
+        for (b in 0..8) {
+            if (a == b) { ke[8 * a + b] = 0.5; }
+            else { ke[8 * a + b] = ((a + b) & 3) as f64 * 0.25; }
+        }
+    }
+    for (r in 0..reps) {
+        for (e in 0..n) {
+            let mut acc: f64 = 0.0;
+            for (a in 0..8) {
+                let base: u64 = 8 * e;
+                acc = acc + ke[8 * a + 0] * x[nodes[base + 0]];
+                acc = acc + ke[8 * a + 1] * x[nodes[base + 1]];
+                acc = acc + ke[8 * a + 2] * x[nodes[base + 2]];
+                acc = acc + ke[8 * a + 3] * x[nodes[base + 3]];
+                acc = acc + ke[8 * a + 4] * x[nodes[base + 4]];
+                acc = acc + ke[8 * a + 5] * x[nodes[base + 5]];
+                acc = acc + ke[8 * a + 6] * x[nodes[base + 6]];
+                acc = acc + ke[8 * a + 7] * x[nodes[base + 7]];
+            }
+            y[e] = acc;
+        }
+    }
+    let mut s: f64 = 0.0;
+    for (e in 0..n) { s = s + y[e]; }
+    return (s * 65536.0) as i64;
+}
+
+fn main() {
+    let t0: u64 = freshet.time_ns();
+    let cs: i64 = hot();
+    let t1: u64 = freshet.time_ns();
+    print("TIME "); print_u64(t1 - t0); println();
+    print("CS "); print_i64(cs); println();
+}

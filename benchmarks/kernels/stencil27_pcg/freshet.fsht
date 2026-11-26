@@ -1,0 +1,91 @@
+// stencil27_pcg — Freshet (TopOpt kernels). Same arithmetic in
+// the same order; the stencil walk is dk/dj/di nested loops exactly as
+// the C++/Rust shapes. Serial (suite bit-identity policy).
+@noinline fn apply_stencil(v: *f64, borrowed mut out: *f64, kk: u64, jj: u64, ii: u64) {
+    let mut acc: f64 = 0.0;
+    for (dk in -1..2) {
+        for (dj in -1..2) {
+            for (di in -1..2) {
+                if (di == 0 && dj == 0 && dk == 0) { continue; }
+                let qk: i64 = (kk as i64) + dk;
+                let qj: i64 = (jj as i64) + dj;
+                let qi: i64 = (ii as i64) + di;
+                if (qk < 0 || qj < 0 || qi < 0) { continue; }
+                if (qk > 47 || qj > 63 || qi > 63) { continue; }
+                let m: i64 = abs(di) + abs(dj) + abs(dk);
+                let mut w: f64 = 0.03125;
+                if (m == 1) { w = 0.125; }
+                else if (m == 2) { w = 0.0625; }
+                acc = acc + w * v[(qk as u64) * 4096 + (qj as u64) * 64 +
+                                  (qi as u64)];
+            }
+        }
+    }
+    out[0] = 0.5 * v[kk * 4096 + jj * 64 + ii] + acc;
+}
+@noinline fn hot() -> i64 {
+    let n: usize = 196608;
+    let iters: i64 = 12;
+    let x: *f64 = malloc(f64, n);
+    let b: *f64 = malloc(f64, n);
+    let r: *f64 = malloc(f64, n);
+    let p: *f64 = malloc(f64, n);
+    let ap: *f64 = malloc(f64, n);
+    let tmp: *f64 = malloc(f64, 1);
+    defer free(tmp);
+    defer free(ap);
+    defer free(p);
+    defer free(r);
+    defer free(b);
+    defer free(x);
+    for (k in 0..n) {
+        x[k] = ((k & 15) as f64) * 0.125 - 1.0;
+        b[k] = (((k / 16) & 7) as f64) * 0.25;
+        r[k] = 0.0;
+        p[k] = 0.0;
+        ap[k] = 0.0;
+    }
+    for (kk in 0..48) {
+        for (jj in 0..64) {
+            for (ii in 0..64) {
+                apply_stencil(x, tmp, kk, jj, ii);
+                let c: u64 = kk * 4096 + jj * 64 + ii;
+                r[c] = b[c] - tmp[0];
+                p[c] = r[c];
+            }
+        }
+    }
+    let mut rr: f64 = 0.0;
+    for (k in 0..n) { rr = rr + r[k] * r[k]; }
+    for (it in 0..iters) {
+        for (kk in 0..48) {
+            for (jj in 0..64) {
+                for (ii in 0..64) {
+                    apply_stencil(p, tmp, kk, jj, ii);
+                    ap[kk * 4096 + jj * 64 + ii] = tmp[0];
+                }
+            }
+        }
+        let mut pap: f64 = 0.0;
+        for (k in 0..n) { pap = pap + p[k] * ap[k]; }
+        let alpha: f64 = rr / pap;
+        for (k in 0..n) { x[k] = x[k] + alpha * p[k]; }
+        for (k in 0..n) { r[k] = r[k] - alpha * ap[k]; }
+        let mut rr2: f64 = 0.0;
+        for (k in 0..n) { rr2 = rr2 + r[k] * r[k]; }
+        let beta: f64 = rr2 / rr;
+        for (k in 0..n) { p[k] = r[k] + beta * p[k]; }
+        rr = rr2;
+    }
+    let mut s: f64 = 0.0;
+    for (k in 0..n) { s = s + x[k]; }
+    return (s * 65536.0) as i64;
+}
+
+fn main() {
+    let t0: u64 = freshet.time_ns();
+    let cs: i64 = hot();
+    let t1: u64 = freshet.time_ns();
+    print("TIME "); print_u64(t1 - t0); println();
+    print("CS "); print_i64(cs); println();
+}

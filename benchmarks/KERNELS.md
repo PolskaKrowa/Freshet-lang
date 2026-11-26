@@ -304,7 +304,68 @@ rounds (never re-seeded).
 
 ---
 
-## 5. Per-kernel implementation notes (what "idiomatic" and "tuned" mean)
+## 6. Additional optimisation kernels (2026-11-24)
+
+### Kernel 13 — `hex8_gather`
+
+* **What it stresses**: the gather-multiply inner loop of the matrix-free
+  Hex8 elasticity operator — indirect reads (`x[node[e][a]]`) feeding a
+  dense 8x8 element multiply-add chain, arithmetic-heavy per gather.
+* **Dims**: N = 262144 elements (8 gathers each), R = 8 repetitions;
+  `node[8e+a] = (8e+a) mod (8N-8)`, `x[i] = (i&63)*0.25 - 8`,
+  `Ke[a][b] = (a==b) ? 0.5 : ((a+b)&3)*0.25`.
+* **Kernel**: `acc = 0; for a in 0..8: for b in 0..8:
+  acc += Ke[a][b] * x[node[8e+a]]` — the accumulation order is the
+  64-term sequence `a-major` (exactly as written; the C++/Rust/Freshet
+  files spell all eight `b` terms out).
+* **Checksum**: `CS = i64(s * 65536)` where `s = sum_e y[e]`. All
+  values dyadic, so the checksum is machine-independent
+  (reference value: **-60153397248**).
+
+### Kernel 14 — `colour8_gs`
+
+* **What it stresses**: the eight-colour block Gauss–Seidel sweep — the
+  multigrid hierarchy's smoother. Colour classes:
+  `colour = (j&1)<<2 | (i&1)<<1 | ((j/2 + i/2)&1)` over a 512x512 grid;
+  every cell's 4 neighbours have different colour, so a fixed colour
+  order (0..7) is a legal GS ordering.
+* **Dims**: grid 512x512, R = 8 sweeps. Update:
+  `u[i,j] = 0.25 * (b + up + down + left + right)` with zero boundary
+  reads; `u0[i] = (i&7)*0.25`, `b[i] = ((i+j)&15)*0.125`.
+* **Checksum**: `CS = i64(s * 65536)`, `s = sum(u)` after the last
+  sweep (reference value: **77793550404**). All dyadic; the per-cell
+  operation order is fixed by the colour sweep itself, which all four
+  implementations must follow.
+
+### Kernel 15 — `stencil27_pcg`
+
+* **What it stresses**: the HPCG-like 27-point-stencil PCG on a 3D voxel
+  grid — the mat-vec shape inside the TopOpt MGPCG driver.
+* **Dims**: grid 48x64x64, 12 CG iterations. The operator is the
+  symmetrised 27-point stencil with dyadic weights (centre 0.5, face
+  0.125, edge 0.0625, corner 0.03125); x0 = (k&15)*0.125-1, b =
+  ((k/16)&7)*0.25.
+* **Kernel**: standard CG (r = b - A x0; then pap/alpha/beta/rr2 with
+  the dot products accumulated in ascending index order — fixed
+  operation order per rule 3, since the CG scalars are not dyadic).
+* **Checksum**: `CS = i64(s * 65536)`, `s = sum(x)` after 12 iterations
+  (reference value: **5186043113**).
+
+### Kernel 16 — `mixedprec_cg`
+
+* **What it stresses**: the mixed-precision solver idiom — f32 storage
+  vectors (half the memory traffic; the memory-bound regime) with f64
+  dots and scalar updates, explicit narrowing stores at every f32 write
+  (the `narrow_cast` shape).
+* **Dims**: N = 1048576, 40 iterations. The operator is the 1D Laplacian
+  `(p[k-1] + 2p[k] + p[k+1]) * 0.25` (widened from f32, accumulated in
+  f64, narrowed back); b = (k&31)*0.125; p0 = r = b.
+* **Checksum**: `CS = i64(s * 65536)`, `s = sum(x)` after 40 iterations
+  (reference value: **130637069312**).
+
+---
+
+## 7. Per-kernel implementation notes (what "idiomatic" and "tuned" mean)
 
 * **idiomatic.cpp** — clean C++17: `std::vector`, indexed loops or
   range-for, no pragmas, no `restrict`, no manual alignment, no threads

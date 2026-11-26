@@ -1,0 +1,64 @@
+// mixedprec_cg — Freshet (TopOpt kernels). Same arithmetic in
+// the same order; the narrowing stores are narrow_cast(...) — the
+// intentional-narrowing builtin is exactly this kernel's idiom. Serial
+// (suite policy).
+@noinline fn hot() -> i64 {
+    let n: usize = 1048576;
+    let iters: i64 = 40;
+    let x: *f32 = malloc(f32, n);
+    let p: *f32 = malloc(f32, n);
+    let s: *f32 = malloc(f32, n);
+    let b: *f64 = malloc(f64, n);
+    let r: *f64 = malloc(f64, n);
+    defer free(r);
+    defer free(b);
+    defer free(s);
+    defer free(p);
+    defer free(x);
+    for (k in 0..n) {
+        let bk: f64 = ((k & 31) as f64) * 0.125;
+        b[k] = bk;
+        x[k] = 0.0f32;
+        p[k] = narrow_cast(bk);
+        s[k] = 0.0f32;
+        r[k] = bk;
+    }
+    let mut rr: f64 = 0.0;
+    for (k in 0..n) { rr = rr + r[k] * r[k]; }
+    for (it in 0..iters) {
+        // s = A p: the 1D Laplacian stencil, widened, narrowed
+        for (k in 0..n) {
+            let pk: f64 = p[k] as f64;
+            let mut pm: f64 = 0.0;
+            let mut pq: f64 = 0.0;
+            if (k > 0) { pm = p[k - 1] as f64; }
+            if (k + 1 < n) { pq = p[k + 1] as f64; }
+            s[k] = narrow_cast(0.25 * (pm + 2.0 * pk + pq));
+        }
+        let mut pap: f64 = 0.0;
+        for (k in 0..n) { pap = pap + (p[k] as f64) * (s[k] as f64); }
+        let alpha: f64 = rr / pap;
+        for (k in 0..n) {
+            x[k] = narrow_cast(x[k] as f64 + alpha * (p[k] as f64));
+        }
+        for (k in 0..n) { r[k] = r[k] - alpha * (s[k] as f64); }
+        let mut rr2: f64 = 0.0;
+        for (k in 0..n) { rr2 = rr2 + r[k] * r[k]; }
+        let beta: f64 = rr2 / rr;
+        for (k in 0..n) {
+            p[k] = narrow_cast(r[k] + beta * (p[k] as f64));
+        }
+        rr = rr2;
+    }
+    let mut acc: f64 = 0.0;
+    for (k in 0..n) { acc = acc + x[k] as f64; }
+    return (acc * 65536.0) as i64;
+}
+
+fn main() {
+    let t0: u64 = freshet.time_ns();
+    let cs: i64 = hot();
+    let t1: u64 = freshet.time_ns();
+    print("TIME "); print_u64(t1 - t0); println();
+    print("CS "); print_i64(cs); println();
+}

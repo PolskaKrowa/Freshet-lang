@@ -66,3 +66,36 @@ span `(ptr, len)` pair semantics, slicing validation and the SoA plane
 addressing are MUST-level. The descriptor's exact field layout
 (`{i32 nf, i64 n, ptr planes}`) is normative for interop with the runtime
 C ABI (libfsh).
+
+## Rank-generic grid views (fsht-03:04, 2026-11-24 — library surface)
+
+`Span<T>` is one-dimensional and contiguous by design (chapter 7); every
+3D index in grid codes is otherwise hand-rolled arithmetic
+(`row * (nx + 1) + col`). The **`view` module** (Penstock
+`modules/view.fsht`) adds the library-level grid view the TopOpt class
+of workloads needs:
+
+```freshet
+pub struct View<T, const R: usize> {
+    data: Span<T>,
+    shape: [usize; R],
+    strides: [usize; R],
+}
+```
+
+* `view_new2/3` construct **row-major** views over an existing span —
+  the inner dimension is **unit stride** (the vectorisable one), and the
+  accessors are a single multiplication chain, so bounds-check
+  elimination can see through them (the `F0402`/`F0403` stride-quality
+  diagnostics keep applying to the underlying span arithmetic).
+* `view_at1/2/3` / `view_set1/2/3` are the accessors; `view_plane` takes
+  a 2D slice along axis 0 of a 3D view (no copy — aliasing the parent's
+  storage); `view_interior2/3` strip `pad` halo cells from every axis
+  (a sub-view, deliberately non-contiguous).
+* Indexing sugar (`v[i, j, k]`) requires operator overloading (registry
+  `fsht-04:01-01.05.01`, not scheduled) — until then the accessor
+  functions ARE the surface, as the registry entry records.
+
+The multi-index loop form that pairs with views
+(`parfor (k, j) in (0..nz, 0..ny)`) is a chapter 12 proposal, not yet
+normative.

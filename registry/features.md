@@ -3,6 +3,12 @@
 Master table of every registry entry. Full entries (rules, histories,
 update references) live in the per-subset files.
 
+> **Draft (2026-11-24):** the OptKern proposition adds proposed
+> entries in
+> [features/DRAFT-optkerm-prep.md](features/DRAFT-optkern-prep.md) —
+> identifiers pending assignment by the maintainer; several are already
+> implemented in the Penstock development tree.
+
 ## Normative in fsht-01:01
 
 | identifier | title | subset file |
