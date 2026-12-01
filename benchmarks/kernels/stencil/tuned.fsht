@@ -1,0 +1,65 @@
+// Hand-tuned Freshet variant of Kernel 04 (stencil).
+// The j dimension is unrolled four cells at a time. Every output cell uses
+// the same five-term expression tree and the same buffer-swap order as the
+// normative kernel; a short scalar tail covers the final two interior cells.
+@noinline fn hot() -> i64 {
+    let g: usize = 1024;
+    let iters: i64 = 60;
+    let cells: usize = g * g;
+    let mut a: *f64 = malloc(f64, cells);
+    let mut b: *f64 = malloc(f64, cells);
+    defer free(b);
+    defer free(a);
+    for (idx in 0..cells) {
+        let v: f64 = ((idx & 63) as f64) * 0.25;
+        a[idx] = v;
+        b[idx] = v;
+    }
+    for (t in 0..iters) {
+        for (i in 1..g - 1) {
+            let row: usize = i * g;
+            let mut j: usize = 1;
+            while (j + 3 < g - 1) {
+                let idx0: usize = row + j;
+                let idx1: usize = idx0 + 1;
+                let idx2: usize = idx0 + 2;
+                let idx3: usize = idx0 + 3;
+                b[idx0] = 0.2 * a[idx0 - g] + 0.2 * a[idx0 + g] + 0.2 * a[idx0 - 1]
+                        + 0.2 * a[idx0 + 1] + 0.2 * a[idx0];
+                b[idx1] = 0.2 * a[idx1 - g] + 0.2 * a[idx1 + g] + 0.2 * a[idx1 - 1]
+                        + 0.2 * a[idx1 + 1] + 0.2 * a[idx1];
+                b[idx2] = 0.2 * a[idx2 - g] + 0.2 * a[idx2 + g] + 0.2 * a[idx2 - 1]
+                        + 0.2 * a[idx2 + 1] + 0.2 * a[idx2];
+                b[idx3] = 0.2 * a[idx3 - g] + 0.2 * a[idx3 + g] + 0.2 * a[idx3 - 1]
+                        + 0.2 * a[idx3 + 1] + 0.2 * a[idx3];
+                j = j + 4;
+            }
+            while (j < g - 1) {
+                let idx: usize = row + j;
+                b[idx] = 0.2 * a[idx - g] + 0.2 * a[idx + g] + 0.2 * a[idx - 1]
+                        + 0.2 * a[idx + 1] + 0.2 * a[idx];
+                j = j + 1;
+            }
+        }
+        let tmp: *f64 = a;
+        a = b;
+        b = tmp;
+    }
+    let mut s1: f64 = 0.0;
+    for (idx in 0..cells) {
+        s1 = s1 + a[idx];
+    }
+    let mut s2: f64 = 0.0;
+    for (idx in 0..cells) {
+        s2 = s2 + b[idx];
+    }
+    return ((s1 + s2) * 65536.0) as i64;
+}
+
+fn main() {
+    let t0: u64 = freshet.time_ns();
+    let cs: i64 = hot();
+    let t1: u64 = freshet.time_ns();
+    print("TIME "); print_u64(t1 - t0); println();
+    print("CS "); print_i64(cs); println();
+}

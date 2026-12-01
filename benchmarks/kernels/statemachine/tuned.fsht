@@ -1,0 +1,67 @@
+// Hand-tuned Freshet variant of Kernel 10 (statemachine).
+// Dispatch directly on a narrow u8 tag plane: no to_op call and no temporary
+// tagged-union construction/copy for each interpreted instruction. The tag
+// domain is exactly 0..7, so the 64-bit source is deliberately narrowed.
+// The state transitions, jump semantics and opcode stream are unchanged.
+@noinline fn hot() -> u64 {
+    let n: usize = 32000000;
+    let args: *u64 = malloc(u64, n);
+    let tags: *u8 = malloc(u8, n);
+    defer free(tags);
+    defer free(args);
+
+    let mut s: u64 = 88172645463325252;
+    for (i in 0..n) {
+        s = s ^ (s >> 12);
+        s = s ^ (s << 25);
+        s = s ^ (s >> 27);
+        let d: u64 = s * 0x2545F4914F6CDD1D;
+        args[i] = d;
+        tags[i] = ((d >> 61) & 7) as u8;
+    }
+
+    let mut pc: usize = 0;
+    let mut acc: u64 = 0x9E3779B97F4A7C15;
+    let mut flag: bool = false;
+    let mut steps: u64 = 0;
+    while (pc < n) {
+        let tag: u8 = tags[pc];
+        let a: u64 = args[pc];
+        if (tag == 5) {
+            pc = pc + 1 + ((a & 7) as usize);
+            steps = steps + 1;
+        } else {
+            if (tag == 0) {
+                acc = acc + a;
+            } else if (tag == 1) {
+                acc = acc * (a | 1);
+            } else if (tag == 2) {
+                acc = acc ^ a;
+            } else if (tag == 3) {
+                let k: u64 = a & 63;
+                if (k != 0) {
+                    acc = (acc << k) | (acc >> (64 - k));
+                }
+            } else if (tag == 4) {
+                flag = acc < a;
+            } else if (tag == 6) {
+                // Nop.
+            } else {
+                acc = acc - a;
+            }
+            pc = pc + 1;
+            steps = steps + 1;
+        }
+    }
+    let mut f: u64 = 0;
+    if (flag) { f = 1; }
+    return acc ^ (steps * 0x9E3779B97F4A7C15) ^ f;
+}
+
+fn main() {
+    let t0: u64 = freshet.time_ns();
+    let cs: u64 = hot();
+    let t1: u64 = freshet.time_ns();
+    print("TIME "); print_u64(t1 - t0); println();
+    print("CS "); print_u64(cs); println();
+}

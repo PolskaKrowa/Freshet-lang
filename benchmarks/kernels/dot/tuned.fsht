@@ -1,0 +1,34 @@
+// Hand-tuned Freshet variant of Kernel 01 (dot).
+// Unroll four adjacent i values at a time. The outer repetition order and
+// every scalar accumulation remain exactly as in the kernel specification.
+@noinline fn hot() -> i64 {
+    let n: usize = 4000000;
+    let reps: i64 = 25;
+    let x: *f64 = malloc(f64, n);
+    let y: *f64 = malloc(f64, n);
+    defer free(y);
+    defer free(x);
+    for (i in 0..n) {
+        x[i] = ((i & 1023) as f64) * 0.5;
+        y[i] = ((i & 255) as f64) * 0.25 + 0.125;
+    }
+    let mut total: f64 = 0.0;
+    for (r in 0..reps) {
+        for (block in 0..(n / 4)) {
+            let i: usize = block * 4;
+            total = total + (x[i] * y[i]);
+            total = total + (x[i + 1] * y[i + 1]);
+            total = total + (x[i + 2] * y[i + 2]);
+            total = total + (x[i + 3] * y[i + 3]);
+        }
+    }
+    return (total * 65536.0) as i64;
+}
+
+fn main() {
+    let t0: u64 = freshet.time_ns();
+    let cs: i64 = hot();
+    let t1: u64 = freshet.time_ns();
+    print("TIME "); print_u64(t1 - t0); println();
+    print("CS "); print_i64(cs); println();
+}

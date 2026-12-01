@@ -1,0 +1,47 @@
+// Hand-tuned Freshet variant of Kernel 08 (prng_bits).
+// Four dependent PRNG transitions are unrolled per loop trip, reducing the
+// loop-control branch frequency while retaining the exact recurrence order.
+@noinline fn hot() -> u64 {
+    let n: usize = 128000000;
+    let mut s: u64 = 88172645463325252;
+    let mut acc: u64 = 0;
+    let mut cnt: usize = 0;
+    while (cnt + 3 < n) {
+        s = s ^ (s >> 12);
+        s = s ^ (s << 25);
+        s = s ^ (s >> 27);
+        acc = acc ^ (s * 0x2545F4914F6CDD1D);
+
+        s = s ^ (s >> 12);
+        s = s ^ (s << 25);
+        s = s ^ (s >> 27);
+        acc = acc ^ (s * 0x2545F4914F6CDD1D);
+
+        s = s ^ (s >> 12);
+        s = s ^ (s << 25);
+        s = s ^ (s >> 27);
+        acc = acc ^ (s * 0x2545F4914F6CDD1D);
+
+        s = s ^ (s >> 12);
+        s = s ^ (s << 25);
+        s = s ^ (s >> 27);
+        acc = acc ^ (s * 0x2545F4914F6CDD1D);
+        cnt = cnt + 4;
+    }
+    while (cnt < n) {
+        s = s ^ (s >> 12);
+        s = s ^ (s << 25);
+        s = s ^ (s >> 27);
+        acc = acc ^ (s * 0x2545F4914F6CDD1D);
+        cnt = cnt + 1;
+    }
+    return acc;
+}
+
+fn main() {
+    let t0: u64 = freshet.time_ns();
+    let cs: u64 = hot();
+    let t1: u64 = freshet.time_ns();
+    print("TIME "); print_u64(t1 - t0); println();
+    print("CS "); print_u64(cs); println();
+}

@@ -1,0 +1,38 @@
+// Hand-tuned Freshet variant of Kernel 02 (axpy).
+// Unroll four contiguous elements while retaining the specified r/i loop
+// order and the exact y = y + (a*x) expression on every update.
+@noinline fn hot() -> i64 {
+    let n: usize = 4000000;
+    let reps: i64 = 25;
+    let a: f64 = 0.5;
+    let x: *f64 = malloc(f64, n);
+    let y: *f64 = malloc(f64, n);
+    defer free(y);
+    defer free(x);
+    for (i in 0..n) {
+        x[i] = ((i & 511) as f64) * 0.5;
+        y[i] = ((i & 255) as f64) * 0.25;
+    }
+    for (r in 0..reps) {
+        for (block in 0..(n / 4)) {
+            let i: usize = block * 4;
+            y[i] = y[i] + (a * x[i]);
+            y[i + 1] = y[i + 1] + (a * x[i + 1]);
+            y[i + 2] = y[i + 2] + (a * x[i + 2]);
+            y[i + 3] = y[i + 3] + (a * x[i + 3]);
+        }
+    }
+    let mut s: f64 = 0.0;
+    for (i in 0..n) {
+        s = s + y[i];
+    }
+    return (s * 65536.0) as i64;
+}
+
+fn main() {
+    let t0: u64 = freshet.time_ns();
+    let cs: i64 = hot();
+    let t1: u64 = freshet.time_ns();
+    print("TIME "); print_u64(t1 - t0); println();
+    print("CS "); print_i64(cs); println();
+}

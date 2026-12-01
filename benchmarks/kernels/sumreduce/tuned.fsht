@@ -1,0 +1,33 @@
+// Hand-tuned Freshet variant of Kernel 06 (sumreduce).
+// Unroll the independent contiguous initialisation stores four-wide. Keep
+// all four @reproducible reductions and the serial total fold unchanged.
+@noinline fn hot() -> i64 {
+    let n: usize = 32000000;
+    let reps: i64 = 4;
+    let d: *f64 = malloc(f64, n);
+    defer free(d);
+    for (block in 0..(n / 4)) {
+        let i: usize = block * 4;
+        d[i] = ((i & 1023) as f64) * 0.5 + 0.25;
+        d[i + 1] = (((i + 1) & 1023) as f64) * 0.5 + 0.25;
+        d[i + 2] = (((i + 2) & 1023) as f64) * 0.5 + 0.25;
+        d[i + 3] = (((i + 3) & 1023) as f64) * 0.5 + 0.25;
+    }
+    let mut total: f64 = 0.0;
+    for (r in 0..reps) {
+        let mut acc: f64 = 0.0;
+        @reproducible parfor (i in 0..n) [reduction(+: acc)] {
+            acc = acc + d[i];
+        }
+        total = total + acc;
+    }
+    return (total * 65536.0) as i64;
+}
+
+fn main() {
+    let t0: u64 = freshet.time_ns();
+    let cs: i64 = hot();
+    let t1: u64 = freshet.time_ns();
+    print("TIME "); print_u64(t1 - t0); println();
+    print("CS "); print_i64(cs); println();
+}
