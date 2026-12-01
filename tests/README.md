@@ -28,7 +28,17 @@ The fsht-02 coverage (ratified 2026-11-19 together with spec chapters
   ownership/move/drop model and the `Span<T>` view resolution
   (registry 02.09.01/02.09.02, spec ch. 20); `props/p05_vec_containers`
   checks the runtime container invariants; the fuzz generator has a
-  matching `b_vec` block.
+  matching `b_vec` block. (Owning element types — `Vec<String>`,
+  `Vec<Vec<T>>` — were only rejected by the fsht-02:01 *first cut*;
+  drop elaboration through nested shapes landed in fsht-03:02, so the
+  owning-element shapes are pinned LEGAL by `corpus/
+  21_borrow_mut_lifetimes`, and the fsht-02:01-draft
+  `n18/n21_vec_owning_element` negatives were removed together with the
+  renumbering leftovers `n18_vec_use_after_move`,
+  `n19_vec_double_free`, `n20_vec_rebind_owning` (exact duplicates of
+  n15–n17) and `n22_vec_view_escape` — the same program as
+  `n19_vec_view_escape`, whose escape diagnostic fsht-03:02 reclassified
+  from `F0301` to `F0311`, registry 03.02.10.)
 * **fsht-02:02 traits** — `corpus/18_traits_static_dispatch` and
   `negative/n20–n22` exercise trait declarations, impls, `+` bounds and
   static dispatch (registry 06.02.01, spec ch. 21);

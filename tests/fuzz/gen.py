@@ -43,12 +43,16 @@ class Gen:
     # ---------------- statement blocks (all deterministic) ----------------
 
     def b_plain(self):
+        # ch. 02's conversion matrix: compound assignment takes no implicit
+        # u64 -> i64 conversion, so the (default-u64, or i64 for negative
+        # bounds) induction variable is cast before feeding the i64
+        # accumulator — the same discipline b_call/b_cast/b_vec keep.
         i = self.fresh()
         lo = self.rng.choice([0, 0, 1, -3])
         trip = self.rng.choice([0, 1, 2, 9, 17, 20, 25, 33])
         hi = lo + trip
         c = self.rng.randint(1, 9)
-        return ["    for (k%d in %d..%d) { acc += k%d * %d + %d; }"
+        return ["    for (k%d in %d..%d) { acc += (k%d as i64) * %d + %d; }"
                 % (i, lo, hi, i, c, self.rng.randint(0, 9))]
 
     def b_peel(self):
@@ -80,13 +84,15 @@ class Gen:
         ]
 
     def b_nested(self):
+        # both induction variables default to u64 over bare-literal bounds;
+        # cast them into the i64 accumulator (ch. 02: explicit cast)
         i = self.fresh()
         j = self.fresh()
         inner = self.rng.randint(2, 6)
         trip = self.rng.choice([2, 3, 5])
         return [
             "    for (k%d in 0..%d) {" % (i, trip),
-            "        for (j%d in 0..%d) { acc += k%d * %d + j%d; }" % (
+            "        for (j%d in 0..%d) { acc += (k%d as i64) * %d + (j%d as i64); }" % (
                 j, inner, i, inner, j),
             "    }",
         ]
@@ -233,7 +239,9 @@ class Gen:
 
     def b_traits(self):
         # trait + impl + generic caller: static dispatch per
-        # instantiation (ch. 21)
+        # instantiation (ch. 21).  The caller fn is numbered like every
+        # other generated name — a program that samples this block twice
+        # must not declare a duplicate `bump2` (F0205).
         i = self.fresh()
         a = self.rng.randint(1, 9)
         k = self.rng.randint(1, 9)
@@ -244,10 +252,10 @@ class Gen:
             "impl Bump%d for i64 {\n"
             "    fn bump(x: Self) -> Self { return x * %d + %d; }\n"
             "}\n"
-            "fn bump2<T: Bump%d>(x: T) -> T {\n"
+            "fn bump2_%d<T: Bump%d>(x: T) -> T {\n"
             "    return Bump%d::bump(Bump%d::bump(x));\n"
-            "}" % (i, i, k, a, i, i, i))
-        return ["    acc = acc + bump2(%d as i64);" % a]
+            "}" % (i, i, k, a, i, i, i, i))
+        return ["    acc = acc + bump2_%d(%d as i64);" % (i, a)]
 
     def b_constgen(self):
         # const generic struct instantiated through a const fn call in a
